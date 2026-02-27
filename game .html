@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحدي الصحابة</title>
+
+<style>
+body{
+    font-family: Arial;
+    direction: rtl;
+    text-align: center;
+    margin:0;
+    padding:0;
+    min-height:100vh;
+    
+    /* خلفية مسجد بتدرج لوني (بدون إنترنت) */
+    background: linear-gradient(rgba(0,0,0,0.6),rgba(0,0,0,0.6)),
+    url('https://upload.wikimedia.org/wikipedia/commons/6/6f/Al-Masjid_an-Nabawi.jpg');
+    
+    background-size: cover;
+    background-position: center;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.container{
+    background: rgba(255,255,255,0.95);
+    padding:25px;
+    border-radius:25px;
+    width:90%;
+    max-width:500px;
+    box-shadow:0 15px 40px rgba(0,0,0,0.6);
+    animation: fadeIn 1s ease;
+}
+
+@keyframes fadeIn{
+    from{opacity:0; transform:scale(0.9);}
+    to{opacity:1; transform:scale(1);}
+}
+
+.timer{
+    font-size:1.4em;
+    font-weight:bold;
+    color:#b30000;
+    transition:0.3s;
+}
+
+.danger{
+    color:red;
+    font-size:1.6em;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse{
+    0%{transform:scale(1);}
+    50%{transform:scale(1.1);}
+    100%{transform:scale(1);}
+}
+
+.shake{
+    animation: shake 0.4s;
+}
+
+@keyframes shake{
+    0%{transform:translateX(0);}
+    25%{transform:translateX(-5px);}
+    50%{transform:translateX(5px);}
+    75%{transform:translateX(-5px);}
+    100%{transform:translateX(0);}
+}
+
+input{
+    padding:12px;
+    width:90%;
+    font-size:1.1em;
+    margin-top:15px;
+    border-radius:12px;
+    border:1px solid #ccc;
+    text-align:center;
+}
+
+button{
+    padding:12px;
+    font-size:1.2em;
+    border:none;
+    border-radius:15px;
+    background:linear-gradient(45deg,#0f2027,#203a43);
+    color:white;
+    margin-top:15px;
+    width:70%;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+#result{
+    margin-top:15px;
+    font-weight:bold;
+    font-size:1.2em;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="gameBox">
+    <h2>🕌 تحدي الصحابة</h2>
+    <div id="timerBox" class="timer">
+        الوقت المتبقي: <span id="time">60</span> ثانية
+    </div>
+    <p id="question"></p>
+    <input type="text" id="answerInput" placeholder="اكتب إجابتك هنا">
+    <br>
+    <button onclick="checkAnswer()">تحقق</button>
+    <p id="result"></p>
+</div>
+
+<script>
+
+let questions = [
+{q:"من هو قائد معركة القادسية؟", a:"سعد بن أبي وقاص"},
+{q:"من هو صاحب سر النبي ﷺ؟", a:"حذيفة بن اليمان"},
+{q:"من هو أول سفير في الإسلام؟", a:"مصعب بن عمير"},
+{q:"من هو حبر الأمة؟", a:"عبد الله بن عباس"},
+{q:"من هو أعلم الأمة بالحلال والحرام؟", a:"معاذ بن جبل"},
+{q:"من هو أمين هذه الأمة؟", a:"أبو عبيدة بن الجراح"},
+{q:"من هو الصحابي الذي تستحي منه الملائكة؟", a:"عثمان بن عفان"},
+{q:"من هو أول من رمى بسهم في سبيل الله؟", a:"سعد بن أبي وقاص"},
+{q:"من هو صاحب راية المسلمين في مؤتة بعد استشهاد القادة الثلاثة؟", a:"خالد بن الوليد"},
+{q:"من هو الصحابي الذي ولاه النبي ﷺ قيادة جيش وهو شاب؟", a:"أسامة بن زيد"}
+];
+
+let currentQuestion=0;
+let score=0;
+let timeLeft=60;
+let timerInterval;
+
+function shuffle(array){
+    for(let i=array.length-1;i>0;i--){
+        let j=Math.floor(Math.random()*(i+1));
+        [array[i],array[j]]=[array[j],array[i]];
+    }
+}
+shuffle(questions);
+
+function beep(){
+    let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let oscillator = audioCtx.createOscillator();
+    oscillator.type="sine";
+    oscillator.frequency.setValueAtTime(600,audioCtx.currentTime);
+    oscillator.connect(audioCtx.destination);
+    oscillator.start();
+    oscillator.stop(audioCtx.currentTime+0.5);
+}
+
+function startTimer(){
+    timeLeft=60;
+    document.getElementById("time").textContent=timeLeft;
+    document.getElementById("timerBox").classList.remove("danger");
+
+    timerInterval=setInterval(()=>{
+        timeLeft--;
+        document.getElementById("time").textContent=timeLeft;
+
+        if(timeLeft<=10){
+            document.getElementById("timerBox").classList.add("danger");
+        }
+
+        if(timeLeft<=0){
+            clearInterval(timerInterval);
+            beep();
+            document.getElementById("gameBox").classList.add("shake");
+            setTimeout(()=> {
+                document.getElementById("gameBox").classList.remove("shake");
+                nextQuestion();
+            },600);
+        }
+    },1000);
+}
+
+function loadQuestion(){
+    document.getElementById("question").textContent=
+    "السؤال "+(currentQuestion+1)+" من "+questions.length+": "+questions[currentQuestion].q;
+
+    document.getElementById("answerInput").value="";
+    document.getElementById("result").textContent="";
+    startTimer();
+}
+
+function normalize(text){
+    return text.replace(/\s+/g,'').trim();
+}
+
+function checkAnswer(){
+    clearInterval(timerInterval);
+
+    let userAnswer=normalize(document.getElementById("answerInput").value);
+    let correctAnswer=normalize(questions[currentQuestion].a);
+
+    if(userAnswer===correctAnswer){
+        score++;
+        document.getElementById("result").textContent="✅ إجابة صحيحة!";
+        document.getElementById("result").style.color="green";
+    }else{
+        document.getElementById("result").textContent="❌ الإجابة الصحيحة: "+questions[currentQuestion].a;
+        document.getElementById("result").style.color="red";
+    }
+
+    setTimeout(nextQuestion,2000);
+}
+
+function nextQuestion(){
+    currentQuestion++;
+    if(currentQuestion<questions.length){
+        loadQuestion();
+    }else{
+        document.getElementById("gameBox").innerHTML=
+        "<h2>انتهت اللعبة 🎉</h2>"+
+        "<p>نتيجتك: "+score+" من "+questions.length+"</p>"+
+        "<button onclick='location.reload()'>إعادة اللعب</button>";
+    }
+}
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
